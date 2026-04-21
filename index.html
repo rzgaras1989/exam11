@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تاقیکردنەوەی فیزیا | م.ڕزگار سعید</title>
+    
+    <script>
+        window.MathJax = {
+            tex: { 
+                inlineMath: [['\\(', '\\)']], 
+                displayMath: [['\\[', '\\]']],
+                // بۆ ئەوەی زیاتر لە نوسینی وۆرد بچێت (ئیتالیک بۆ پیتەکان)
+                macros: {
+                    mathit: ["\\textit{#1}", 1]
+                }
+            },
+            chtml: { displayAlign: 'center' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --primary: #1e3a8a; --secondary: #3b82f6; --accent: #e11d48;
+            --correct: #10b981; --wrong: #ef4444; --bg: #f8fafc; --q-card-bg: #e2e8f0;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: var(--bg); color: #1e293b; margin: 0; padding: 0; user-select: none; }
+        
+        #intro-screen { height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, #0f172a, #1e3a8a); padding: 15px; }
+        .login-card { background: white; padding: 40px 25px; border-radius: 25px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); width: 100%; max-width: 400px; text-align: center; }
+        .login-card h2 { color: var(--primary); margin-bottom: 30px; font-size: 1.6rem; }
+        
+        .input-group { margin-bottom: 20px; }
+        .login-card input, .login-card select { 
+            width: 100%; padding: 15px; border: 2px solid #e2e8f0; border-radius: 12px; 
+            font-size: 11pt; text-align: center; transition: 0.3s; background: #fff;
+        }
+        /* ستایلی نوێ بۆ ناوی خوێندکار: سپێدە، بۆڵد، مۆر */
+        #studentName { 
+            background-color: #f5f3ff !important; 
+            color: #6b21a8 !important; 
+            font-weight: bold !important; 
+            border: 2px solid #ddd6fe !important;
+        }
+        
+        .btn-start { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 13pt; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-start:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        .container { width: 95%; max-width: 700px; margin: 10px auto; display: none; }
+        .timer-box { position: sticky; top: 10px; background: var(--accent); color: white; padding: 10px 25px; border-radius: 50px; font-weight: bold; z-index: 1000; margin: 0 auto 20px; width: fit-content; box-shadow: 0 4px 15px rgba(225, 29, 72, 0.3); }
+        
+        .question-card { background: var(--q-card-bg); padding: 25px 20px; border-radius: 20px; margin-bottom: 25px; border: 1px solid #cbd5e1; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .question-text { font-size: 11.5pt; font-weight: bold; line-height: 1.7; margin-bottom: 20px; display: block; color: #0f172a; text-align: right; }
+        
+        .option-box { padding: 4px; border: 1px solid #cbd5e1; border-radius: 12px; text-align: center; font-size: 11pt; cursor: pointer; display: block; margin-bottom: 10px; background: #ffffff; transition: 0.2s; }
+        input[type="radio"]:checked + .option-box { background: var(--secondary); color: white; border-color: var(--primary); font-weight: bold; }
+        input[type="radio"] { display: none; }
+
+        .btn-submit { width: 100%; padding: 20px; background: var(--correct); color: white; border: none; border-radius: 15px; font-size: 14pt; font-weight: bold; cursor: pointer; margin: 20px 0 50px; }
+        
+        .sol-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-top: 20px; }
+        .sol-card { padding: 20px; border-radius: 15px; background: white; border: 2px solid #eee; }
+        .sol-card.correct-ans { border-color: var(--correct); background: #f0fdf4; }
+        .sol-card.wrong-ans { border-color: var(--wrong); background: #fef2f2; }
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen">
+        <div class="login-card">
+            <h2>ئامادەیی هەڵگورد</h2>
+            <div class="input-group">
+                <input type="number" id="studentSerial" placeholder="لێرە سێریاڵەکەت بنوسە" oninput="lookupStudent()">
+            </div>
+            <div class="input-group">
+                <input type="text" id="studentName" placeholder="ناو بە تۆماتیکی دەردەکەوێت" readonly>
+            </div>
+            <div class="input-group">
+                <select id="studentBranch">
+                    <option value="" disabled selected>لقەکەت هەڵبژێرە</option>
+                    <option value="آ">آ</option><option value="ب">ب</option><option value="ج">ج</option>
+                    <option value="د">د</option><option value="هـ">هـ</option><option value="و">و</option>
+                    <option value="ز">ز</option>
+                </select>
+            </div>
+            <button class="btn-start" id="startBtn" onclick="startQuiz()" disabled>دەستپێکردن</button>
+            <p id="errorMsg" style="color:#ef4444; font-size:0.9rem; margin-top:10px; display:none;"></p>
+        </div>
+    </div>
+
+    <div class="container" id="quiz-container">
+        <div class="timer-box" id="timer">کات: 40:00</div>
+        <div id="questions-area"></div>
+        <button class="btn-submit" onclick="submitQuiz()">ناردنی وەڵامەکان</button>
+    </div>
+
+    <div class="container" id="result-screen" style="text-align: center; padding-bottom: 50px;">
+        <h2 id="finalScore" style="font-size: 2rem; color: var(--primary);"></h2>
+        <div class="sol-grid" id="solGrid"></div>
+    </div>
+
+<script>
+    const students = {
+        "805007": "ئارا حامی کاکە عبدالله علی", "2411243": "ئارینا عومەر حەسەن محمد", "284469": "ئانیا جەزاء احمد حەمە ئەمین",
+        "2381508": "ئەوین هۆشیار حەمە ولی", "3092224": "پەروشە عبدالله کریم محمد", "3092126": "پەری نەوزاد نوری محمد",
+        "2337298": "پەریسا حەسەن محمود احمد", "883527": "دونیا چیا حسین محمود", "3093273": "دیانا سەردار حەمە حەسەن علی",
+        "3092811": "دییە نەورۆز حسین فتاح", "289952": "ژیلا احمد حەسەن محمد", "2484965": "ژیلا نریمان عبدالکریم عبدالله",
+        "271779": "ژینە سیروان عباس محمود", "3092234": "سایە نصرالدین حەسەن محمود", "2337759": "سایە نەبەرد تۆفیق محمد",
+        "2371956": "فیردەوس یوسف عبدالله عزیز", "3092110": "کاژان کەمال محمود کریم", "808079": "لانە محمد احمد محمد ئەمین",
+        "881443": "لەڕین محمد ئەحمەد فتاح", "289014": "لەندی شوان حەسەن غەفور", "3093295": "ناز کریم حەمە ساڵح علی",
+        "2028115": "نزا پشتیوان احمد علی", "2385599": "نیا هاوکار کریم حەسەن", "2337622": "هەنا حەیدر عبدالکریم عزیز",
+        "3092809": "ڕێژوان خەلیل ساڵح محمد", "2411445": "ئانیا سامان ڕۆستەم محمد", "3092547": "ئایە ابوبکر عبدالله فرج",
+        "306740": "ئیلاف کاوە حارس ئەحمەد", "3093257": "ئەسما سیروان محمود فقی محمد", "813750": "پروشە مەولود علی ڕەسوڵ",
+        "807535": "تینا دڵشاد حەسیب عبدالله", "2375227": "دینا ئارام حەمە حەسەن", "4047244": "دییە مەسعود محمود محمد",
+        "3092233": "ژین حەمەفەرەج حەمەخان کریم", "867059": "سایە ئەحمەد علی حەمە", "292802": "سایە حەسەن عبدالقادر کریم",
+        "2026085": "سۆز ئیسماعیل بکر علی", "805148": "سۆز ئیسماعیل محمود قادر", "2381982": "سۆما عەتا ساڵح محمد",
+        "882006": "سیما شێرزاد حەمەشەریف احمد", "3093286": "شنۆ ساڵح تۆفیق محمد", "882998": "شیلانە مریوان فتاح سمین",
+        "805935": "فاطمە محمود محمد سعید", "2204753": "لاوین محمد فایق تۆفیق", "3093265": "لیا هیوا قادر حەسەن",
+        "910721": "لەنیا هۆشیار محمد فتاح", "3093125": "ناز محمد مستەفی بابارسول", "2032288": "نڤار ئامانج حەسەن حسێن",
+        "2465989": "هەناسە خالید غەفور علی", "806175": "وێنە فاروق حەسەن محمود", "3093249": "ڕۆزی بێستون حەمە سعید حەمە ساڵح",
+        "1742983": "ڤینا پشتیوان عابد محمد ساڵح"
+    };
+
+    // ژمارە زیادەکانی ناو شیکار لابران
+    const quizJSON = [
+        {
+            q: "بارگەگرێک بەستراوە بە پاترییەکی \\(12V\\)، بارگەی \\(36\\mu C\\) هەڵدەگرێت، بارگەگری بارگەگرەکە چەندە؟",
+            options: ["\\(3.0 \\times 10^{-6} F\\)", "\\(4.3 \\times 10^{-4} F\\)", "\\(0.33 \\times 10^{-6} F\\)", "\\(36 \\times 10^{-6} F\\)"],
+            correct: 0,
+            sol: ["\\(C = \\frac{Q}{\\Delta V}\\) <br> \\(C = \\frac{Q}{\\Delta V}\\) <br> \\(C = \\frac{36 \\times 10^{-6} C}{12 V}\\) <br> \\(3.0 \\times 10^{-6} F\\)"]
+        },
+        {
+            q: "بارگەگرێک بارگەگرییەکەی \\(4.00 \\mu F\\)ـە و بەستراوە بە پاترییەکی \\(12.0V\\)، بڕی بارگەی هەڵگیراو چەندە؟",
+            options: ["\\(3.0 \\mu C\\)", "\\(4.8 \\times 10^{-5} C\\)", "\\(48 \\times 10^{-6} C\\)", "هەردوو (B و C) ڕاستن"],
+            correct: 3,
+            sol: ["\\(C = \\frac{Q}{\\Delta V}\\) <br> \\(Q = C \\Delta V\\) <br> \\(Q = (4.00 \\times 10^{-6} F)(12.0 V)\\) <br> \\(4.80 \\times 10^{-5} C\\)"]
+        },
+        {
+            q: "بارگەگرێک بە جیاوازی ئەرکەکەی \\(1.25V\\) بارگەی \\(6.0 \\mu C\\) کۆدەکاتەوە، بڕی وزەی کارەبایی هەڵگیراو چەند دەبێت ئەگەر بخرێتە سەر پاترییەکی \\(1.50V\\)؟",
+            options: ["\\(4.5 \\times 10^{-6} J\\)", "\\(5.4 \\times 10^{-6} J\\)", "\\(6.0 \\times 10^{-6} J\\)", "\\(4.8 \\times 10^{-6} J\\)"],
+            correct: 1,
+            sol: ["\\(PE_{electric} = \\frac{1}{2} C (\\Delta V)^2\\) <br> \\(C = \\frac{6.0 \\times 10^{-6}}{1.25} = 4.8 \\times 10^{-6} F \\rightarrow PE = \\frac{1}{2} C (\\Delta V_2)^2\\) <br> \\(PE = 0.5 \\times (4.8 \\times 10^{-6} F) \\times (1.50 V)^2\\) <br> \\(5.4 \\times 10^{-6} J\\)"]
+        },
+        {
+            q: "بارگەگری بارگەگرێکی هاوتەریب \\(1.35 pF\\)ـە و بەستراوە بە پاترییەکی \\(12.0V\\)، بڕی وزەی کارەبایی هەڵگیراو چەندە؟",
+            options: ["\\(1.62 \\times 10^{-11} J\\)", "\\(8.1 \\times 10^{-12} J\\)", "\\(9.72 \\times 10^{-11} J\\)", "\\(1.94 \\times 10^{-10} J\\)"],
+            correct: 2,
+            sol: ["\\(PE_{electric} = \\frac{1}{2} C (\\Delta V)^2\\) <br> \\(PE = \\frac{1}{2} C (\\Delta V)^2\\) <br> \\(PE = (0.5) (1.35 \\times 10^{-12} F) (12.0 V)^2\\) <br> \\(9.72 \\times 10^{-11} J\\)"]
+        },
+        {
+            q: "ئەگەر ڕووبەری لەوحەکانی بارگەگرێک دوو هێندە بکرێت و دووری نێوانیان وەک خۆی بمێنێتەوە، بارگەگرییەکەی چی لێدێت؟",
+            options: ["وەک خۆی دەمێنێتەوە", "دەبێتە نیوە", "دوو هێندە زیاد دەکات", "چوار هێندە زیاد دەکات"],
+            correct: 2,
+            sol: ["\\(C = \\epsilon_0 \\frac{A}{d}\\) <br> \\(C' = \\epsilon_0 \\frac{2A}{d} = 2C\\) <br> (پەیوەندی ڕاستەوانە لەگەڵ ڕووبەر) <br> \\(2C\\)"]
+        },
+        {
+            q: "بارگەگرێک بارگەگرییەکەی \\(5 \\mu F\\)ـە، چەند ڤۆڵتییەکی پێویستە بۆ ئەوەی بارگەی \\(0.1 mC\\) کۆبکاتەوە؟",
+            options: ["\\(20 V\\)", "\\(50 V\\)", "\\(2 V\\)", "\\(200 V\\)"],
+            correct: 0,
+            sol: ["\\(C = \\frac{Q}{\\Delta V}\\) <br> \\(\\Delta V = \\frac{Q}{C}\\) <br> \\(\\Delta V = \\frac{1 \\times 10^{-4} C}{5 \\times 10^{-6} F}\\) <br> \\(20 V\\)"]
+        },
+        {
+            q: "وزەی هەڵگیراو لە بارگەگرێکدا \\(0.04 J\\)ـە، ئەگەر بارگەگرییەکەی \\(200 \\mu F\\) بێت، جیاوازی ئەرکەکەی چەندە؟",
+            options: ["\\(10 V\\)", "\\(20 V\\)", "\\(400 V\\)", "\\(200 V\\)"],
+            correct: 1,
+            sol: ["\\(PE = \\frac{1}{2} C (\\Delta V)^2\\) <br> \\(\\Delta V = \\sqrt{\\frac{2 PE}{C}}\\) <br> \\(\\Delta V = \\sqrt{\\frac{2 \\times 0.04}{200 \\times 10^{-6}}}\\) <br> \\(20 V\\)"]
+        },
+        {
+            q: "بارگەگرێکی لەوح هاوتەریب، ئەگەر دووری نێوان لەوحەکانی بکرێتە سێ هێندە، بارگەگرییەکەی چی لێدێت؟",
+            options: ["سێ هێندە زیاد دەکات", "دەبێتە یەک لەسەر سێی پێشوو", "نۆ هێندە کەم دەکات", "ناگۆڕێت"],
+            correct: 1,
+            sol: ["\\(C = \\epsilon_0 \\frac{A}{d}\\) <br> \\(C' = \\epsilon_0 \\frac{A}{3d} = \\frac{1}{3}C\\) <br> (پەیوەندی پێچەوانە لەگەڵ دووری) <br> \\(\\frac{1}{3} C\\)"]
+        },
+        {
+            q: "بارگەگرێک بارگەی \\(2 \\times 10^{-3} C\\) هەڵدەگرێت لەژێر جیاوازی ئەرکەکەی \\(100 V\\)，وزەی کارەبایی هەڵگیراو چەندە؟",
+            options: ["\\(0.2 J\\)", "\\(0.1 J\\)", "\\(2.0 J\\)", "\\(0.01 J\\)"],
+            correct: 1,
+            sol: ["\\(PE = \\frac{1}{2} Q \\Delta V\\) <br> \\(PE = \\frac{1}{2} Q \\Delta V\\) <br> \\(PE = 0.5 \\times (2 \\times 10^{-3} C) \\times (100 V)\\) <br> \\(0.1 J\\)"]
+        },
+        {
+            q: "ڕووبەری لەوحەکانی بارگەگرێک \\(0.1 m^2\\)ـە و دووری نێوانیان \\(1 mm\\)ـە، بارگەگرییەکەی چەندە؟ (\\(\\epsilon_0 = 8.85 \\times 10^{-12}\\))",
+            options: ["\\(8.85 \\times 10^{-10} F\\)", "\\(8.85 \\times 10^{-12} F\\)", "\\(8.85 \\times 10^{-9} F\\)", "\\(4.42 \\times 10^{-10} F\\)"],
+            correct: 0,
+            sol: ["\\(C = \\epsilon_0 \\frac{A}{d}\\) <br> \\(C = \\epsilon_0 \\frac{A}{d}\\) <br> \\(C = (8.85 \\times 10^{-12}) \\frac{0.1}{1 \\times 10^{-3}}\\) <br> \\(8.85 \\times 10^{-10} F\\)"]
+        },
+        {
+            q: "بارگەگرێک بارگەگرییەکەی \\(10 \\mu F\\)ـە، ئەگەر ڤۆڵتییەکەی لە \\(5V\\)ـەوە بخرێتە سەر \\(10V\\)، وزەی هەڵگیراو چەند زیاد دەکات؟",
+            options: ["دوو هێندە", "سێ هێندە", "چوار هێندە", "هەشت هێندە"],
+            correct: 2,
+            sol: ["\\(PE = \\frac{1}{2} C (\\Delta V)^2\\) <br> \\(\\frac{PE_2}{PE_1} = (\\frac{\\Delta V_2}{\\Delta V_1})^2\\) <br> \\((\\frac{10}{5})^2 = 2^2 = 4\\) <br> \\(4\\) هێندە"]
+        },
+        {
+            q: "بارگەگری بارگەگرێک تەنها پشت بە چی دەبەستێت؟",
+            options: ["بڕی بارگە \\(Q\\)", "جیاوازی ئەرک \\(\\Delta V\\)", "ڕەهەندە ئەندازەییەکانی و جۆری ماددەی دابڕاو", "کاتی بەستنەوەی بە پاتری"],
+            correct: 2,
+            sol: ["\\(C = \\epsilon_0 \\frac{A}{d}\\) <br> بارگەگری خاسیەتێکی فیزیایی جێگیری بارگەگرەکەیە. <br> (بندە بە \\(A\\) و \\(d\\) و \\(\\epsilon\\)) <br> ڕەهەندە ئەندازەییەکان"]
+        },
+        {
+            q: "بارگەگرێک بارگەگرییەکەی \\(2 nF\\)ـە و بارگەکەی \\(10 \\mu C\\)ـە، جیاوازی ئەرکەکەی چەندە؟",
+            options: ["\\(5000 V\\)", "\\(500 V\\)", "\\(20 V\\)", "\\(0.2 V\\)"],
+            correct: 0,
+            sol: ["\\(C = \\frac{Q}{\\Delta V}\\) <br> \\(\\Delta V = \\frac{Q}{C}\\) <br> \\(\\Delta V = \\frac{10 \\times 10^{-6} C}{2 \\times 10^{-9} F}\\) <br> \\(5000 V\\)"]
+        },
+        {
+            q: "یەکەی \\(F\\) (فاراد) یەکسانە بە چ یەکەیەک؟",
+            options: ["\\(J/C\\)", "\\(C/V\\)", "\\(V/C\\)", "\\(C \\cdot V\\)"],
+            correct: 1,
+            sol: ["\\(C = \\frac{Q}{\\Delta V}\\) <br> \\(Unit(C) = \\frac{Unit(Q)}{Unit(\\Delta V)}\\) <br> \\(F = C / V\\) <br> \\(C/V\\)"]
+        }
+    ];
+
+    let timeLeft = 40 * 60, countdown, shuffledQuiz, startTime, quizInProgress = false;
+
+    // سیستەمی سزای چوونە دەرەوە لە پەیج
+    document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === 'hidden' && quizInProgress) {
+            punishStudent("لاچوون لە شاشەی تاقیکردنەوە");
+        }
+    });
+
+    function punishStudent(reason) {
+        const serial = document.getElementById('studentSerial').value;
+        if (serial) {
+            localStorage.setItem('qz_done_' + serial, Date.now());
+            alert("بەهۆی " + reason + "، مافی تاقیکردنەوەت نەما تا ٢٤ کاتژمێر!");
+            location.reload();
+        }
+    }
+
+    function lookupStudent() {
+        const serial = document.getElementById('studentSerial').value;
+        const nameField = document.getElementById('studentName');
+        const startBtn = document.getElementById('startBtn');
+        const errorMsg = document.getElementById('errorMsg');
+        
+        if (students[serial]) {
+            nameField.value = students[serial];
+            const savedTime = localStorage.getItem('qz_done_' + serial);
+            if (savedTime) {
+                const timePassed = Date.now() - parseInt(savedTime);
+                if (timePassed < 24 * 60 * 60 * 1000) {
+                    errorMsg.innerText = "خوێندکاری ئازیز ! ناتوانی تاقیکردنەوە بکەیت تا ٢٤ کاتژمێر تەواو دەبێت.";
+                    errorMsg.style.display = 'block';
+                    startBtn.disabled = true;
+                    return;
+                }
+            }
+            errorMsg.style.display = 'none';
+            startBtn.disabled = false;
+        } else {
+            nameField.value = "";
+            startBtn.disabled = true;
+            errorMsg.style.display = 'none';
+        }
+    }
+
+    function startQuiz() {
+        if (!document.getElementById('studentBranch').value) { alert("تکایە لق هەڵبژێرە"); return; }
+        quizInProgress = true;
+        startTime = new Date().toLocaleTimeString('ku-IQ');
+        document.getElementById('intro-screen').style.display = 'none';
+        document.getElementById('quiz-container').style.display = 'block';
+        
+        shuffledQuiz = [...quizJSON].sort(() => Math.random() - 0.5);
+        const area = document.getElementById('questions-area');
+        shuffledQuiz.forEach((item, i) => {
+            let opts = item.options.map((opt, oi) => 
+                `<label><input type="radio" name="q${i}" value="${oi}"><div class="option-box">${opt}</div></label>`
+            ).join('');
+            area.innerHTML += `<div class="question-card"><span class="question-text">${i+1}. ${item.q}</span><div>${opts}</div></div>`;
+        });
+
+        countdown = setInterval(() => {
+            let m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+            document.getElementById('timer').innerText = `کات: ${m}:${s < 10 ? '0' : ''}${s}`;
+            if (timeLeft-- <= 0) submitQuiz();
+        }, 1000);
+        MathJax.typeset();
+    }
+
+    async function submitQuiz() {
+        quizInProgress = false;
+        clearInterval(countdown);
+        const endTime = new Date().toLocaleTimeString('ku-IQ');
+        const serial = document.getElementById('studentSerial').value;
+        const name = document.getElementById('studentName').value;
+        const branch = document.getElementById('studentBranch').value;
+        
+        localStorage.setItem('qz_done_' + serial, Date.now());
+
+        let score = 0;
+        shuffledQuiz.forEach((item, i) => {
+            const sel = document.querySelector(`input[name="q${i}"]:checked`);
+            if (sel && parseInt(sel.value) === item.correct) score++;
+        });
+
+        // ناردنی ئەنجام بۆ تێلیگرام
+        const message = `
+ناو : ${name}
+سێریاڵ: ${serial}
+لق: ${branch}
+کاتی دەسپێک: ${startTime}
+کاتی کۆتاییهاتن: ${endTime}
+نمرە : ${score} لە ${shuffledQuiz.length}
+        `;
+        
+        const token = '8206086990:AAE_4H2XLnw6fHYoED77bf0bgEASxbURVIo';
+        const chatId = '1043807827';
+        const url = `https://api.telegram.org/bot${token}/sendMessage?chat_id=${chatId}&text=${encodeURIComponent(message)}`;
+        
+        try { await fetch(url); } catch (e) { console.error("Error sending to Telegram", e); }
+
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('finalScore').innerText = `نمرەکەت: ${score} لە ${shuffledQuiz.length}`;
+
+        const grid = document.getElementById('solGrid');
+        grid.innerHTML = shuffledQuiz.map((item, i) => {
+            const sel = document.querySelector(`input[name="q${i}"]:checked`);
+            const isCorrect = sel && parseInt(sel.value) === item.correct;
+            return `<div class="sol-card ${isCorrect ? 'correct-ans' : 'wrong-ans'}">
+                    <div style="font-weight:bold; color:${isCorrect ? 'var(--correct)' : 'var(--wrong)'}">${isCorrect ? '✔️ ڕاستە' : '❌ هەڵەیە'}</div>
+                    <div style="margin:10px 0; font-size:10pt;">${item.q}</div>
+                    <div style="font-size:9pt; background:#fff; padding:10px; border-radius:10px; border:1px solid #ddd;">${item.sol.join(' ')}</div>
+                </div>`;
+        }).join('');
+        MathJax.typeset();
+        window.scrollTo(0, 0);
+    }
+</script>
+</body>
+</html>
